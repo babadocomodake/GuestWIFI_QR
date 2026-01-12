@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Guest Wi-Fi Station</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#007aff">
+    <link rel="apple-touch-icon" href="icon.png">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #007aff;
+            --primary-gradient: linear-gradient(135deg, #007aff 0%, #00c6ff 100%);
+            --bg: #f5f7fa;
+            --card-bg: rgba(255, 255, 255, 0.9);
+            --text: #1d1d1f;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Outfit', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg);
+            background-image:
+                radial-gradient(at 0% 0%, rgba(0, 122, 255, 0.05) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(0, 198, 255, 0.05) 0px, transparent 50%);
+            margin: 0;
+            padding: 20px;
+            color: var(--text);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+        }
+
+        .card {
+            background: var(--card-bg);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            padding: 32px;
+            border-radius: 32px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.06);
+            max-width: 400px;
+            width: 100%;
+            border: 1px solid rgba(255, 255, 255, 0.4);
+            animation: fadeIn 0.6s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        h2 {
+            margin-top: 0;
+            font-weight: 700;
+            font-size: 24px;
+            letter-spacing: -0.5px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .tab-container {
+            display: flex;
+            background: rgba(0, 0, 0, 0.05);
+            border-radius: 16px;
+            padding: 4px;
+            margin: 24px 0;
+            position: relative;
+        }
+
+        .tab {
+            flex: 1;
+            padding: 12px;
+            cursor: pointer;
+            border-radius: 12px;
+            font-weight: 700;
+            font-size: 14px;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            z-index: 1;
+            color: #666;
+        }
+
+        .tab.active {
+            background: white;
+            color: var(--primary);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+        }
+
+        .input-group {
+            text-align: left;
+            margin-bottom: 20px;
+        }
+
+        label {
+            font-size: 11px;
+            color: #8e8e93;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-left: 4px;
+            margin-bottom: 6px;
+            display: block;
+        }
+
+        input {
+            width: 100%;
+            padding: 16px;
+            border: 1px solid rgba(0, 0, 0, 0.1);
+            border-radius: 14px;
+            font-size: 16px;
+            background: rgba(255, 255, 255, 0.8);
+            transition: all 0.2s;
+            outline: none;
+        }
+
+        input:focus {
+            border-color: var(--primary);
+            background: white;
+            box-shadow: 0 0 0 4px rgba(0, 122, 255, 0.1);
+        }
+
+        button {
+            background: var(--primary-gradient);
+            color: white;
+            border: none;
+            padding: 18px;
+            border-radius: 16px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 700;
+            width: 100%;
+            margin-top: 10px;
+            transition: all 0.3s;
+            box-shadow: 0 8px 16px rgba(0, 122, 255, 0.2);
+        }
+
+        button:active {
+            transform: scale(0.98);
+            box-shadow: 0 4px 8px rgba(0, 122, 255, 0.2);
+        }
+
+        #qrcode {
+            margin-top: 32px;
+            display: flex;
+            justify-content: center;
+            background: white;
+            padding: 16px;
+            border-radius: 20px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
+            min-height: 252px;
+            transition: all 0.5s ease;
+        }
+
+        .wifi-status {
+            margin-top: 20px;
+            font-weight: 700;
+            color: var(--primary);
+            font-size: 16px;
+            opacity: 0.8;
+        }
+
+        /* Loading state */
+        .loading {
+            opacity: 0.5;
+            pointer-events: none;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="card">
+        <h2><span>🏠</span> Guest Wi-Fi</h2>
+        <div class="tab-container">
+            <div id="tab24" class="tab active" onclick="switchMode('2.4G')">2.4GHz</div>
+            <div id="tab50" class="tab" onclick="switchMode('5G')">5GHz</div>
+        </div>
+        <div class="input-group">
+            <label>SSID / ネットワーク名</label>
+            <input type="text" id="ssid" placeholder="例: MyHome_Guest_2G" autocomplete="off">
+        </div>
+        <div class="input-group">
+            <label>Password / パスワード</label>
+            <input type="password" id="password" placeholder="••••••••" autocomplete="off">
+        </div>
+        <button onclick="saveAndGenerate()">設定を保存してQR生成</button>
+        <div id="current_label" class="wifi-status"></div>
+        <div id="qrcode"></div>
+    </div>
+
+    <script>
+        let currentMode = '2.4G';
+
+        window.onload = () => {
+            loadData('2.4G');
+            if ('serviceWorker' in navigator) {
+                navigator.serviceWorker.register('sw.js').catch(() => { });
+            }
+        };
+
+        function switchMode(mode) {
+            if (currentMode === mode) return;
+            currentMode = mode;
+            document.getElementById('tab24').className = (mode === '2.4G') ? 'tab active' : 'tab';
+            document.getElementById('tab50').className = (mode === '5G') ? 'tab active' : 'tab';
+            loadData(mode);
+        }
+
+        function loadData(mode) {
+            const s = localStorage.getItem('ssid_' + mode) || "";
+            const p = localStorage.getItem('pass_' + mode) || "";
+            document.getElementById('ssid').value = s;
+            document.getElementById('password').value = p;
+            if (s && p) {
+                generateQR(s, p);
+            } else {
+                document.getElementById('qrcode').innerHTML = "";
+                document.getElementById('current_label').innerText = "";
+            }
+        }
+
+        function saveAndGenerate() {
+            const s = document.getElementById('ssid').value;
+            const p = document.getElementById('password').value;
+            if (!s || !p) return alert("情報を入力してください");
+            localStorage.setItem('ssid_' + currentMode, s);
+            localStorage.setItem('pass_' + currentMode, p);
+            generateQR(s, p);
+
+            // Haptic-like feedback
+            const btn = document.querySelector('button');
+            btn.innerText = "✓ 保存完了";
+            setTimeout(() => btn.innerText = "設定を保存してQR生成", 2000);
+        }
+
+        function generateQR(s, p) {
+            const wifiData = `WIFI:T:WPA;S:${s};P:${p};;`;
+            const label = currentMode === '2.4G' ? '2.4GHz (広域)' : '5GHz (高速)';
+            document.getElementById('current_label').innerText = "接続先: " + label;
+            document.getElementById('qrcode').innerHTML = "";
+            new QRCode(document.getElementById("qrcode"), {
+                text: wifiData,
+                width: 220,
+                height: 220,
+                colorDark: "#1d1d1f",
+                colorLight: "#ffffff",
+                correctLevel: QRCode.CorrectLevel.H
+            });
+        }
+    </script>
+</body>
+
+</html>
